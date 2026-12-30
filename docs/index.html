@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoomCode — Self-Hosted Network Code Editor</title>
+  <meta name="description" content="A self-hosted, TLS-encrypted web IDE powered by Monaco Editor & FastAPI. Edit any language in trusted server folders from anywhere on your network." />
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand-link">
+        <img src="./logo.svg" alt="LoomCode Logo" class="brand-logo" />
+        <span class="brand-name">LoomCode</span>
+      </a>
+
+      <nav id="nav-links" class="nav-links">
+        <a href="#playground">Live Demo</a>
+        <a href="#features">Features</a>
+        <a href="#use-cases">Use Cases</a>
+        <a href="#compare">Compare</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#quickstart" class="btn btn-primary btn-sm">Launch Guide</a>
+        <button id="menu-toggle" class="menu-toggle" aria-label="Toggle Menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section id="playground" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill-badge">
+            <span class="dot"></span>
+            Cross-Platform • Self-Signed TLS • Offline-Capable
+          </div>
+          <h1>Weave Code Anywhere. <span class="grad-text">Own Every Line on Your Server.</span></h1>
+          <p class="hero-sub">
+            Point LoomCode at any trusted folder on <strong>Windows, Linux, or macOS</strong> and unlock a full <strong>Monaco IDE</strong> over HTTPS/WSS—complete with live co-editing, Git, Markdown preview, and a multi-tab terminal.
+          </p>
+          <div class="hero-cta">
+            <a href="#quickstart" class="btn btn-primary">Launch in 60 Seconds</a>
+            <a href="#features" class="btn btn-ghost">Explore Features</a>
+          </div>
+          <div class="hero-meta">
+            <span>✓ Zero Cloud Lock-in</span>
+            <span>✓ Admin &amp; Read-Only Roles</span>
+            <span>✓ 50 MB File Support</span>
+          </div>
+        </div>
+
+        <!-- Interactive IDE Playground -->
+        <div class="ide-mockup" aria-label="Interactive LoomCode IDE Playground">
+          <div class="ide-titlebar">
+            <div class="window-dots">
+              <span class="wd red"></span><span class="wd yellow"></span><span class="wd green"></span>
+            </div>
+            <div class="ide-controls-mini">
+              <select id="demo-ws-select" class="demo-select" title="Switch Trusted Workspace">
+                <option value="api">api-service</option>
+                <option value="web">web-client</option>
+              </select>
+              <button id="demo-role-btn" class="demo-role-pill" title="Toggle Admin / Read-Only Mode">Role: Admin</button>
+            </div>
+            <span class="ide-online">● 2 online</span>
+          </div>
+
+          <div class="ide-body">
+            <aside class="ide-sidebar">
+              <div class="ide-side-title">EXPLORER</div>
+              <button class="ide-tree-item active" data-file="server"><span>PY</span> server.py <em class="badge-m">M</em></button>
+              <button class="ide-tree-item" data-file="readme"><span>MD</span> README.md</button>
+              <button class="ide-tree-item" data-file="config"><span>{}</span> config.json <em class="badge-u">U</em></button>
+            </aside>
+
+            <div class="ide-main">
+              <div class="ide-tabs">
+                <button class="ide-tab active" data-preview="code" id="demo-tab-file">server.py</button>
+                <button class="ide-tab" data-preview="md">Live .md Editor</button>
+                <button class="ide-tab" data-preview="term">Terminal</button>
+                <button id="demo-save-btn" class="demo-save-btn">Save</button>
+              </div>
+
+              <div id="mock-code" class="ide-pane active">
+                <pre id="demo-code-view"><code></code></pre>
+              </div>
+
+              <div id="mock-md" class="ide-pane">
+                <div class="demo-md-split">
+                  <textarea id="demo-md-input" class="demo-md-input" spellcheck="false" aria-label="Try editing Markdown live"># LoomCode Live
+Edit **Markdown** here and watch it render *instantly*!
+
+- Self-signed `HTTPS + WSS`
+- Drag-and-drop folder upload</textarea>
+                  <div id="demo-md-output" class="demo-md-output"></div>
+                </div>
+              </div>
+
+              <div id="mock-term" class="ide-pane">
+                <div class="demo-term-chips">
+                  <span>Try command:</span>
+                  <button class="term-chip" data-cmd="pytest">pytest</button>
+                  <button class="term-chip" data-cmd="git">git status</button>
+                  <button class="term-chip" data-cmd="tls">check tls</button>
+                </div>
+                <pre id="demo-term-output" class="mock-term-view"><code>PS F:\srv\api-service&gt; <span class="cm">Click a command above to run...</span>
+<span class="cursor-block"> </span></code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="ide-statusbar">
+            <span>⎇ main</span>
+            <span id="demo-status-msg">● Try clicking files, editing Markdown, or toggling Role!</span>
+            <span id="demo-lang-label">Python</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Highlights Strip -->
+    <section class="stats-strip">
+      <div class="container stats-grid">
+        <div class="stat-item reveal">
+          <div class="stat-num">50 MB</div>
+          <div class="stat-label">Text File Open &amp; Save Limit</div>
+        </div>
+        <div class="stat-item reveal">
+          <div class="stat-num">HTTPS + WSS</div>
+          <div class="stat-label">Auto Self-Signed X.509 TLS</div>
+        </div>
+        <div class="stat-item reveal">
+          <div class="stat-num">Win / Linux / Mac</div>
+          <div class="stat-label">Cross-Platform PTY &amp; GUI</div>
+        </div>
+        <div class="stat-item reveal">
+          <div class="stat-num">0 Cloud</div>
+          <div class="stat-label">100% Offline-Capable LAN Assets</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Bento -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">EVERYTHING YOU NEED</span>
+          <h2>A Complete Web IDE Built for Local Networks</h2>
+          <p>Choose trusted folders on your server and maintain any language from any browser.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card reveal">
+            <div class="f-icon">⚡</div>
+            <h3>Monaco Editor + Any Language</h3>
+            <p>Syntax highlighting, Command Palette (<code>Ctrl+Shift+P</code>), Quick Open (<code>Ctrl+P</code>), Auto-Save, and a built-in sanitized <code>.md</code> viewer.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon">🗂️</div>
+            <h3>Multi-Workspace Switcher</h3>
+            <p>Approve multiple trusted folders via CLI or the <code>tkinter</code> GUI and switch projects instantly from the top-bar dropdown.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon">🤝</div>
+            <h3>Live Co-Editing &amp; Conflict Guard</h3>
+            <p>Real-time buffer sync over WebSockets plus optimistic <code>mtime</code> locking (<code>409 Conflict</code>) and side-by-side Diff view.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon">🌿</div>
+            <h3>Built-in Git Source Control</h3>
+            <p>See active branch and <code>M</code>/<code>U</code>/<code>A</code>/<code>D</code> badges, inspect HEAD diffs, stage, unstage, commit, pull, and push right from the sidebar.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon">🖥️</div>
+            <h3>Multi-Tab Web Terminal</h3>
+            <p>Open multiple interactive shell tabs scoped to your workspace using <code>pywinpty</code> on Windows and native <code>pty</code> on Linux/macOS.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="f-icon">📦</div>
+            <h3>Drag-and-Drop &amp; Zip Export</h3>
+            <p>Drop entire folders onto the Explorer to upload nested trees, right-click any directory to export as <code>.zip</code>, and run Search &amp; Replace with <code>.gitignore</code> filtering.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Use Cases -->
+    <section id="use-cases" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">BUILT FOR REAL WORKFLOWS</span>
+          <h2>Where LoomCode Shines</h2>
+          <p>Keep your source code on one machine and access it cleanly from any device on your network.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card reveal">
+            <div class="f-icon">🏠</div>
+            <h3>Home Lab &amp; Multi-Device Dev</h3>
+            <p>Keep your heavy repos on a desktop or Linux box and edit comfortably from a tablet, Chromebook, or secondary laptop over Wi-Fi.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="f-icon">👥</div>
+            <h3>Pair Programming &amp; Code Reviews</h3>
+            <p>Share a <code>--readonly-token</code> with teammates for instant code walkthroughs, or give maintainers live co-editing access.</p>
+          </article>
+          <article class="feature-card reveal">
+            <div class="f-icon">🔒</div>
+            <h3>Offline &amp; Air-Gapped LANs</h3>
+            <p>Monaco, xterm.js, marked, and DOMPurify are bundled locally—no internet connection or external CDNs required.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Table -->
+    <section id="compare" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">HOW IT COMPARES</span>
+          <h2>LoomCode vs. Alternatives</h2>
+        </div>
+
+        <div class="compare-wrap reveal">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="hl-col">LoomCode</th>
+                <th>Cloud Web IDEs</th>
+                <th>Plain SSH / SFTP</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Source code stays 100% on your server</td>
+                <td class="hl-col">✓ Yes</td>
+                <td>✗ Hosted in cloud</td>
+                <td>✓ Yes</td>
+              </tr>
+              <tr>
+                <td>Works completely offline on LAN</td>
+                <td class="hl-col">✓ Yes</td>
+                <td>✗ Requires internet</td>
+                <td>✓ Yes</td>
+              </tr>
+              <tr>
+                <td>Browser Monaco IDE + Live .md + Git UI</td>
+                <td class="hl-col">✓ Built-in</td>
+                <td>✓ Built-in</td>
+                <td>✗ Terminal only</td>
+              </tr>
+              <tr>
+                <td>Read-Only vs Maintainer Passcodes</td>
+                <td class="hl-col">✓ Built-in</td>
+                <td>✓ Paid tiers</td>
+                <td>✗ OS accounts needed</td>
+              </tr>
+              <tr>
+                <td>Multi-Trusted-Folder Containment</td>
+                <td class="hl-col">✓ Strict root lock</td>
+                <td>✓ Containerized</td>
+                <td>✗ Full user home</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security Section -->
+    <section id="security" class="section section-alt">
+      <div class="container security-grid">
+        <div class="reveal">
+          <span class="eyebrow">SECURITY BY DEFAULT</span>
+          <h2>Strict Containment Inside Trusted Folders</h2>
+          <p class="muted-p">
+            Remote browsers only see and edit what you explicitly approve. Every API route and WebSocket upgrade enforces root containment and role permissions.
+          </p>
+          <ul class="check-list">
+            <li><strong>Path &amp; Symlink Isolation</strong> — Rejects null bytes, <code>..</code> traversal, and symlinks pointing outside the trusted root in tree listings, search, and file reads.</li>
+            <li><strong>Role-Based Passcodes</strong> — Separate <code>--token</code> (full maintainer) and <code>--readonly-token</code> (browse, search, view, download only) with HMAC-signed cookies.</li>
+            <li><strong>Self-Signed TLS (HTTPS + WSS)</strong> — Generates a 2048-bit RSA X.509 certificate covering <code>localhost</code>, hostname, and LAN IPv4 addresses.</li>
+            <li><strong>JSONL Audit Trail</strong> — Optional <code>--log logs/traffic.jsonl</code> records client IP, role, workspace, and file actions with passcodes never logged.</li>
+          </ul>
+        </div>
+
+        <div class="security-card reveal">
+          <div class="sec-card-header">logs/traffic.jsonl (Live Audit Format)</div>
+          <pre><code>{"ts":"2026-12-30T11:40:12Z","ip":"192.168.1.24","role":"admin","action":"auth:login","status":200}
+{"ts":"2026-12-30T11:40:18Z","ip":"192.168.1.24","role":"admin","action":"file:save","workspace":"api-service","path":"src/app.py","status":200}
+{"ts":"2026-12-30T11:41:02Z","ip":"192.168.1.31","role":"readonly","action":"file:read","workspace":"api-service","path":"README.md","status":200}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Command Builder / Quick Start -->
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">INTERACTIVE LAUNCHER</span>
+          <h2>Build Your LoomCode Command</h2>
+          <p>Customize your trusted folder, port, passcodes, and security flags—then copy and run.</p>
+        </div>
+
+        <div class="builder-card reveal">
+          <div class="builder-controls">
+            <div class="os-tabs" style="justify-content: flex-start; margin-bottom: 16px;">
+              <button class="os-tab active" data-os="win">Windows (.bat)</button>
+              <button class="os-tab" data-os="unix">Linux / macOS (.sh)</button>
+              <button class="os-tab" data-os="py">Direct Python</button>
+            </div>
+
+            <div class="builder-grid">
+              <label>Trusted Project Folder
+                <input id="bld-root" type="text" value="C:\Projects\my-app" />
+              </label>
+              <label>Port
+                <input id="bld-port" type="number" min="1" max="65535" value="3000" />
+              </label>
+              <label>Admin Passcode (optional)
+                <input id="bld-token" type="text" placeholder="Leave blank for open LAN" />
+              </label>
+              <label>Read-Only Passcode (optional)
+                <input id="bld-ro-token" type="text" placeholder="Optional viewer passcode" />
+              </label>
+            </div>
+
+            <div class="builder-checks">
+              <label><input id="bld-log" type="checkbox" checked /> Enable Audit Log (<code>logs/traffic.jsonl</code>)</label>
+              <label><input id="bld-noterm" type="checkbox" /> Disable Web Terminal (<code>--no-terminal</code>)</label>
+              <label><input id="bld-gui" type="checkbox" /> Open <code>tkinter</code> GUI Launcher (<code>--ui</code>)</label>
+            </div>
+          </div>
+
+          <div class="code-panel" style="margin-top: 16px;">
+            <div class="code-bar">
+              <span>Generated Command</span>
+              <button id="bld-copy-btn" class="copy-btn">Copy Command</button>
+            </div>
+            <pre><code id="bld-output"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shortcuts -->
+    <section id="shortcuts" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">BUILT FOR SPEED</span>
+          <h2>Essential Keyboard Shortcuts</h2>
+          <p id="shortcut-hint" class="muted-p">Click any shortcut card to inspect what it triggers in LoomCode.</p>
+        </div>
+
+        <div class="shortcuts-grid">
+          <button class="sc-card reveal" data-desc="Opens the searchable Command Palette for all IDE actions."><kbd>Ctrl+Shift+P</kbd><span>Command Palette</span></button>
+          <button class="sc-card reveal" data-desc="Fuzzy-jumps to any file across the active workspace (respecting .gitignore)."><kbd>Ctrl+P</kbd><span>Quick Open File</span></button>
+          <button class="sc-card reveal" data-desc="Saves the active file with optimistic mtime conflict checking."><kbd>Ctrl+S</kbd><span>Save Active File</span></button>
+          <button class="sc-card reveal" data-desc="Saves every modified tab in the current workspace at once."><kbd>Ctrl+Shift+S</kbd><span>Save All Modified</span></button>
+          <button class="sc-card reveal" data-desc="Opens Search & Replace across workspace files (plain text or regex)."><kbd>Ctrl+Shift+F</kbd><span>Search &amp; Replace</span></button>
+          <button class="sc-card reveal" data-desc="Opens a live, DOMPurify-sanitized Markdown preview side-by-side."><kbd>Ctrl+Shift+V</kbd><span>Markdown Preview</span></button>
+          <button class="sc-card reveal" data-desc="Compares your unsaved edits side-by-side against the file on disk."><kbd>Alt+D</kbd><span>Side-by-Side Diff</span></button>
+          <button class="sc-card reveal" data-desc="Toggles the multi-tab PTY terminal panel scoped to the workspace."><kbd>Ctrl+`</kbd><span>Multi-Tab Terminal</span></button>
+          <button class="sc-card reveal" data-desc="Displays the full Keyboard Shortcuts cheat sheet inside the IDE."><kbd>Ctrl+K</kbd><span>All Shortcuts Sheet</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">QUESTIONS &amp; ANSWERS</span>
+          <h2>Frequently Asked Questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item reveal">
+            <button class="faq-q" aria-expanded="false">Why does my browser show a certificate warning on first visit?<span>+</span></button>
+            <div class="faq-a">LoomCode automatically generates a self-signed X.509 certificate in <code>.certs/</code> so all LAN traffic is encrypted. Click <strong>Advanced → Proceed</strong> once, or supply your own trusted certificate with <code>--cert</code> and <code>--key</code>.</div>
+          </div>
+          <div class="faq-item reveal">
+            <button class="faq-q" aria-expanded="false">Can remote users access folders outside the project I chose?<span>+</span></button>
+            <div class="faq-a">No. Every file, directory, search, upload, download, and Git API resolves paths against the trusted root and blocks <code>..</code> traversal and out-of-root symlinks with <code>403 Forbidden</code>.</div>
+          </div>
+          <div class="faq-item reveal">
+            <button class="faq-q" aria-expanded="false">What happens if I want visitors to only view code without editing?<span>+</span></button>
+            <div class="faq-a">Start LoomCode with both <code>--token</code> (for you) and <code>--readonly-token</code> (for viewers). Read-only users can browse, search, preview Markdown, and download, while all writes and the web terminal are locked.</div>
+          </div>
+          <div class="faq-item reveal">
+            <button class="faq-q" aria-expanded="false">Does LoomCode work on Windows, Linux, and macOS?<span>+</span></button>
+            <div class="faq-a">Yes. Use <code>start-loomcode.bat</code> on Windows or <code>./start-loomcode.sh</code> on Linux/macOS—both auto-create a Python <code>.venv</code>, install dependencies, and support the <code>tkinter</code> GUI launcher.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="cta-banner">
+      <div class="container cta-inner reveal">
+        <div>
+          <h2>Ready to Host Your Own Network IDE?</h2>
+          <p class="muted-p" style="margin:0;">Spin up LoomCode in 60 seconds and keep every line of code on your own machine.</p>
+        </div>
+        <a href="#quickstart" class="btn btn-primary">Build Your Launch Command</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./logo.svg" alt="LoomCode" class="brand-logo" />
+        <span><strong>LoomCode</strong> — Self-Hosted Network Source Code Editor</span>
+      </div>
+      <div class="footer-links">
+        <a href="#playground">Live Demo</a>
+        <a href="#features">Features</a>
+        <a href="#use-cases">Use Cases</a>
+        <a href="#security">Security</a>
+        <a href="#faq">FAQ</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoomCode - Network Code Editor</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="auth-overlay" class="overlay hidden">
+    <div class="modal-card auth-card">
+      <h2>LoomCode Access</h2>
+      <p class="muted">This workspace requires an access token to connect.</p>
+      <form id="auth-form">
+        <input id="auth-token-input" type="password" placeholder="Enter access token..." autocomplete="current-password" required />
+        <div id="auth-error" class="error-text hidden"></div>
+        <button type="submit" class="btn-primary">Unlock Workspace</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Open / Command Palette Modal (Ctrl+P / Ctrl+Shift+P) -->
+  <div id="quick-open-overlay" class="overlay hidden">
+    <div class="modal-card quick-open-card">
+      <input id="quick-open-input" type="text" placeholder="Type a file name (Ctrl+P) or > for commands..." autocomplete="off" />
+      <div id="quick-open-list" class="quick-open-list"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-overlay" class="overlay hidden">
+    <div class="modal-card settings-card">
+      <div class="settings-header">
+        <h3>Editor Settings</h3>
+        <button id="btn-close-settings" class="icon-sm">×</button>
+      </div>
+      <div class="settings-grid">
+        <label>Font Size
+          <input id="set-fontsize" type="number" min="10" max="26" value="14" />
+        </label>
+        <label>Tab Size
+          <select id="set-tabsize">
+            <option value="2">2 spaces</option>
+            <option value="4">4 spaces</option>
+          </select>
+        </label>
+        <label>Word Wrap
+          <select id="set-wordwrap">
+            <option value="off">Off</option>
+            <option value="on">On</option>
+          </select>
+        </label>
+        <label class="checkbox-row">
+          <input id="set-minimap" type="checkbox" checked /> Show Minimap
+        </label>
+        <label class="checkbox-row">
+          <input id="set-autosave" type="checkbox" /> Auto-Save (after 1.5s)
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-overlay" class="overlay hidden">
+    <div class="modal-card shortcuts-card">
+      <div class="settings-header">
+        <h3>Keyboard Shortcuts</h3>
+        <button id="btn-close-shortcuts" class="icon-sm">×</button>
+      </div>
+      <div class="shortcuts-list">
+        <div class="shortcut-row"><span>Command Palette</span><kbd>Ctrl+Shift+P</kbd></div>
+        <div class="shortcut-row"><span>Quick Open File</span><kbd>Ctrl+P</kbd></div>
+        <div class="shortcut-row"><span>Save Active File</span><kbd>Ctrl+S</kbd></div>
+        <div class="shortcut-row"><span>Save All Modified Files</span><kbd>Ctrl+Shift+S</kbd></div>
+        <div class="shortcut-row"><span>Search in Workspace</span><kbd>Ctrl+Shift+F</kbd></div>
+        <div class="shortcut-row"><span>Toggle Markdown Preview</span><kbd>Ctrl+Shift+V</kbd></div>
+        <div class="shortcut-row"><span>Toggle Diff View</span><kbd>Alt+D</kbd></div>
+        <div class="shortcut-row"><span>Toggle Explorer Sidebar</span><kbd>Ctrl+B</kbd></div>
+        <div class="shortcut-row"><span>Toggle Multi-Tab Terminal</span><kbd>Ctrl+`</kbd></div>
+        <div class="shortcut-row"><span>Close Active Tab</span><kbd>Alt+W</kbd></div>
+        <div class="shortcut-row"><span>Previous / Next Tab</span><span><kbd>Alt+←</kbd> / <kbd>Alt+→</kbd></span></div>
+        <div class="shortcut-row"><span>Open Editor Settings</span><kbd>Ctrl+,</kbd></div>
+        <div class="shortcut-row"><span>Show Keyboard Shortcuts</span><kbd>Ctrl+K</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Tree Context Menu -->
+  <div id="tree-context-menu" class="context-menu hidden">
+    <button data-action="new-file">New File...</button>
+    <button data-action="new-dir">New Folder...</button>
+    <div class="context-sep"></div>
+    <button data-action="rename">Rename</button>
+    <button data-action="delete" class="danger-item">Delete</button>
+    <div class="context-sep"></div>
+    <button data-action="copy-path">Copy Relative Path</button>
+    <button data-action="download">Download File</button>
+    <button data-action="download-zip">Download Folder (.zip)</button>
+  </div>
+
+  <input id="file-upload-input" type="file" multiple class="hidden" />
+
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="/logo.svg" alt="LoomCode" class="brand-logo" />
+        <span class="brand">LoomCode</span>
+        <select id="workspace-select" class="workspace-select" title="Switch Trusted Workspace"></select>
+        <span id="role-badge" class="role-badge hidden">Read-Only</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-command-palette" class="btn-icon" title="Command Palette (Ctrl+Shift+P)">Commands</button>
+        <button id="btn-quick-open" class="btn-icon" title="Quick Open (Ctrl+P)">Quick Open</button>
+        <button id="btn-save" class="btn-icon" title="Save Current File (Ctrl+S)">Save</button>
+        <button id="btn-save-all" class="btn-icon" title="Save All Modified Files">Save All</button>
+        <button id="btn-diff-toggle" class="btn-icon" title="Compare Current Edits with Saved Disk Version">Diff</button>
+        <button id="btn-md-preview" class="btn-icon hidden" title="Toggle Markdown Preview (Ctrl+Shift+V)">MD Preview</button>
+        <button id="btn-toggle-terminal" class="btn-icon" title="Toggle Terminal (Ctrl+`)">Terminal</button>
+        <button id="btn-open-settings" class="btn-icon" title="Editor Settings (Ctrl+,)">Settings</button>
+        <button id="btn-open-shortcuts" class="btn-icon" title="Keyboard Shortcuts (Ctrl+K)">Shortcuts</button>
+        <span id="presence-badge" class="presence-badge" title="Connected network users">1 online</span>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="main-body">
+      <!-- Activity Bar -->
+      <nav class="activity-bar">
+        <button id="nav-explorer" class="activity-btn active" title="Explorer (Ctrl+B)">
+          <span>Files</span>
+        </button>
+        <button id="nav-search" class="activity-btn" title="Search & Replace (Ctrl+Shift+F)">
+          <span>Search</span>
+        </button>
+        <button id="nav-git" class="activity-btn" title="Source Control (Git)">
+          <span>Git</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <!-- Explorer Panel -->
+        <section id="panel-explorer" class="sidebar-panel active">
+          <div class="panel-header">
+            <span class="panel-title">EXPLORER</span>
+            <div class="panel-actions">
+              <button id="btn-new-file" class="icon-sm" title="New File">+File</button>
+              <button id="btn-new-folder" class="icon-sm" title="New Folder">+Dir</button>
+              <button id="btn-upload-file" class="icon-sm" title="Upload Files">↑</button>
+              <button id="btn-refresh-tree" class="icon-sm" title="Refresh">↻</button>
+            </div>
+          </div>
+          <div id="file-tree" class="file-tree" role="tree"></div>
+        </section>
+
+        <!-- Search Panel -->
+        <section id="panel-search" class="sidebar-panel">
+          <div class="panel-header">
+            <span class="panel-title">SEARCH &amp; REPLACE</span>
+          </div>
+          <div class="search-controls">
+            <input id="search-input" type="text" placeholder="Search in workspace..." />
+            <input id="replace-input" type="text" placeholder="Replace with..." />
+            <div class="search-toggles">
+              <label><input type="checkbox" id="search-case" /> Aa</label>
+              <label><input type="checkbox" id="search-regex" /> .*</label>
+              <label title="Respect .gitignore"><input type="checkbox" id="search-gitignore" checked /> .git</label>
+              <button id="btn-run-search" class="btn-small">Find</button>
+              <button id="btn-run-replace" class="btn-small">Replace All</button>
+            </div>
+          </div>
+          <div id="search-status" class="search-status muted"></div>
+          <div id="search-results" class="search-results"></div>
+        </section>
+
+        <!-- Git Panel -->
+        <section id="panel-git" class="sidebar-panel">
+          <div class="panel-header">
+            <span class="panel-title">SOURCE CONTROL</span>
+            <div class="panel-actions">
+              <button id="btn-git-stage-all" class="icon-sm" title="Stage All Changes">+All</button>
+              <button id="btn-git-pull" class="icon-sm" title="Git Pull">Pull</button>
+              <button id="btn-git-push" class="icon-sm" title="Git Push">Push</button>
+              <button id="btn-git-refresh" class="icon-sm" title="Refresh Git">↻</button>
+            </div>
+          </div>
+          <div class="search-controls">
+            <input id="git-commit-msg" type="text" placeholder="Commit message..." />
+            <button id="btn-git-commit" class="btn-primary" style="padding: 5px;">Commit Staged</button>
+          </div>
+          <div id="git-panel-body" class="search-results"></div>
+        </section>
+      </aside>
+
+      <div id="sidebar-resizer" class="resizer-v"></div>
+
+      <!-- Editor + Terminal Column -->
+      <main class="editor-column">
+        <!-- Tabs Bar -->
+        <div id="tabs-bar" class="tabs-bar"></div>
+
+        <!-- Breadcrumbs Bar -->
+        <div id="breadcrumbs-bar" class="breadcrumbs-bar hidden"></div>
+
+        <!-- Conflict Banner -->
+        <div id="conflict-banner" class="conflict-banner hidden">
+          <span id="conflict-message">File changed on disk by another user or process.</span>
+          <div class="conflict-actions">
+            <button id="btn-conflict-reload" class="btn-small">Reload from Disk</button>
+            <button id="btn-conflict-overwrite" class="btn-small btn-danger">Overwrite Disk</button>
+          </div>
+        </div>
+
+        <!-- Editor Container -->
+        <div id="editor-stage" class="editor-stage">
+          <div id="welcome-screen" class="welcome-screen">
+            <div class="welcome-box">
+              <h2>LoomCode Workspace</h2>
+              <p>Select a file from the Explorer or press <kbd>Ctrl</kbd>+<kbd>P</kbd> to quick-open any file.</p>
+              <ul>
+                <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> Command Palette</li>
+                <li><kbd>Ctrl</kbd>+<kbd>P</kbd> Quick Open file</li>
+                <li><kbd>Ctrl</kbd>+<kbd>S</kbd> Save active file (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> Save All)</li>
+                <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> Markdown Preview</li>
+                <li><kbd>Ctrl</kbd>+<kbd>`</kbd> Toggle multi-tab terminal</li>
+                <li><kbd>Ctrl</kbd>+<kbd>B</kbd> Toggle sidebar</li>
+                <li><kbd>Ctrl</kbd>+<kbd>K</kbd> All keyboard shortcuts</li>
+              </ul>
+            </div>
+          </div>
+          <div id="binary-notice" class="welcome-screen hidden">
+            <div class="welcome-box">
+              <h3 id="binary-notice-title">Binary or Large File</h3>
+              <p id="binary-notice-desc" class="muted">This file cannot be displayed in the text editor.</p>
+              <button id="btn-download-binary" class="btn-primary" style="margin-top: 10px;">Download File</button>
+            </div>
+          </div>
+          <div id="monaco-container" class="monaco-container"></div>
+          <div id="monaco-diff-container" class="monaco-container hidden"></div>
+          <div id="md-preview-pane" class="md-preview-pane hidden">
+            <div class="md-preview-header">
+              <span>MARKDOWN PREVIEW</span>
+              <button id="btn-md-preview-close" class="icon-sm" title="Close Preview">×</button>
+            </div>
+            <article id="md-preview-content" class="md-preview-content"></article>
+          </div>
+        </div>
+
+        <!-- Terminal Panel -->
+        <div id="terminal-resizer" class="resizer-h hidden"></div>
+        <section id="terminal-panel" class="terminal-panel hidden">
+          <div class="terminal-header">
+            <div id="terminal-tabs" class="terminal-tabs"></div>
+            <div class="terminal-actions">
+              <button id="btn-terminal-new" class="icon-sm" title="New Terminal Tab">+ New</button>
+              <button id="btn-terminal-clear" class="icon-sm" title="Clear Active Terminal">Clear</button>
+              <button id="btn-terminal-close" class="icon-sm" title="Hide Terminal Panel">×</button>
+            </div>
+          </div>
+          <div id="terminal-container" class="terminal-container"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Status Bar -->
+    <footer class="statusbar">
+      <div class="statusbar-left">
+        <span id="status-sync" class="status-item">● Connected</span>
+        <span id="status-git" class="status-item hidden" title="Current Git Branch"></span>
+        <span id="status-filepath" class="status-item muted">No file open</span>
+      </div>
+      <div class="statusbar-right">
+        <span id="status-autosave" class="status-item hidden">AutoSave</span>
+        <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
+        <select id="status-language" class="status-select" title="Select Language Mode"></select>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/vendor/xterm/lib/xterm.js"></script>
+  <script src="/vendor/xterm-fit/lib/addon-fit.js"></script>
+  <script src="/vendor/marked/marked.umd.js"></script>
+  <script src="/vendor/dompurify/purify.min.js"></script>
+  <script src="/vendor/monaco/loader.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

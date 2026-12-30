@@ -1,0 +1,12 @@
+.certs/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+tmp/
+build/
+dist/
+*.spec
+logs/
